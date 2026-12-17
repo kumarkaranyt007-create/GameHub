@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<body style="background:#020617;color:#a7f3d0;font-family:monospace;padding:20px;">
+  <h3>Gemini API Key Test</h3>
+  <input id="apiKey" type="password" placeholder="Paste your AQ. key here"
+         style="width:100%;padding:10px;margin-bottom:12px;font-size:15px;">
+  <button onclick="testKey()" style="padding:12px 18px;font-size:16px;">▶ Test Key</button>
+  <pre id="out" style="margin-top:16px;white-space:pre-wrap;">Paste key and tap Test...</pre>
+
+  <script>
+    async function testKey() {
+      const out = document.getElementById("out");
+      const key = document.getElementById("apiKey").value.trim();
+      if (!key) { out.textContent = "Please paste your API key first."; return; }
+      out.textContent = "Calling Gemini API...";
+      try {
+        const res = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": key
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: "Say: Gemini API is online, boss." }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          out.textContent = "ERROR " + res.status + ":\n" + JSON.stringify(data.error || data, null, 2);
+        } else {
+          out.textContent = "SUCCESS:\n" + data.candidates[0].content.parts[0].text;
+        }
+      } catch (e) {
+        out.textContent = "NETWORK ERROR:\n" + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
