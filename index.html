@@ -529,12 +529,12 @@
       color: #a7f3d0;
     }
 
-    /* FULLSCREEN CINEMA MODE (TV THEATER PLAYER) */
+    /* CINEMA MODE: FILLS ENTIRE TV / DEVICE SCREEN */
     .cinema-overlay {
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       background: #000000;
       z-index: 100000;
       display: none;
@@ -549,15 +549,33 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 16px;
-      background: linear-gradient(180deg, rgba(2, 6, 23, 0.96), rgba(0, 0, 0, 0.7));
-      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 8px 14px;
+      background: rgba(0, 0, 0, 0.85);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
       gap: 10px;
       flex-shrink: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .cinema-overlay:fullscreen .cinema-top-bar,
+    .cinema-overlay:-webkit-full-screen .cinema-top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cinema-overlay:fullscreen:hover .cinema-top-bar,
+    .cinema-overlay:-webkit-full-screen:hover .cinema-top-bar {
+      opacity: 1;
+      pointer-events: auto;
     }
 
     .cinema-title {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: #f8fafc;
       white-space: nowrap;
@@ -569,9 +587,7 @@
     .cinema-stage {
       flex: 1;
       width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      height: 100%;
       background: #000000;
       overflow: hidden;
     }
@@ -579,9 +595,68 @@
     .cinema-stage iframe {
       width: 100%;
       height: 100%;
-      max-width: 177.78vh;
+      max-width: none;
       border: none;
       background: #000000;
+    }
+
+    /* MINI J.A.R.V.I.S. FLOATING BALL (BOTTOM-LEFT) */
+    .jarvis-mini-ball {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      z-index: 99998;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .jarvis-mini-ball.active {
+      display: flex;
+    }
+
+    .jarvis-mini-orb {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #e0f2fe 0%, #38bdf8 48%, #0284c7 82%, #020617 100%);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-size: 0.62rem;
+      font-weight: 900;
+      color: #020617;
+      animation: pulse 1.6s infinite ease-in-out;
+    }
+
+    .jarvis-mini-orb.speaking {
+      background: radial-gradient(circle, #fef9c3 0%, #fde047 50%, #38bdf8 85%, #020617 100%);
+      border-color: #fde047;
+      box-shadow: 0 0 28px rgba(253, 224, 71, 0.9);
+      animation: reactorSpeak 0.4s infinite alternate ease-in-out;
+    }
+
+    .jarvis-mini-bubble {
+      max-width: 220px;
+      background: rgba(10, 15, 29, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 0.74rem;
+      color: #e0f2fe;
+      font-family: monospace;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .jarvis-mini-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
     }
 
     /* FULL-SCREEN J.A.R.V.I.S. HOLOGRAPHIC HUD OVERLAY */
@@ -1189,7 +1264,7 @@
       </div>
 
       <div id="jarvis-transcript" class="jarvis-transcript">
-        [SYSTEM READY] Say "Hey Jarvis" or "Wake up Jarvis" anytime on the home screen, or speak a command below.
+        [SYSTEM READY] Say "Hey Jarvis" on the main page for full HUD, or "Jarvis" anywhere for the mini orb.
       </div>
 
       <div class="jarvis-quick-chips">
@@ -1202,6 +1277,20 @@
       <div class="chat-input-area" style="border-radius:10px; padding:6px 8px;">
         <input type="text" id="jarvis-text-cmd" placeholder="Speak or type command (e.g. 'Open Code Lab', 'Write SQL query...')..." onkeydown="if(event.key==='Enter') submitJarvisText()">
         <button onclick="submitJarvisText()">Execute</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINI FLOATING J.A.R.V.I.S. ORB (BOTTOM-LEFT) -->
+  <div id="jarvis-mini-ball" class="jarvis-mini-ball">
+    <div id="jarvis-mini-orb" class="jarvis-mini-orb" onclick="startJarvisActiveListen()">
+      AI
+    </div>
+    <div class="jarvis-mini-bubble">
+      <div id="jarvis-mini-status">Ready, boss.</div>
+      <div class="jarvis-mini-actions">
+        <button class="copy-pill" style="padding:3px 7px; font-size:0.65rem;" onclick="expandJarvisToFull()">Expand</button>
+        <button class="clear-btn" style="padding:3px 7px; font-size:0.65rem;" onclick="deactivateJarvisHud()">✕</button>
       </div>
     </div>
   </div>
@@ -1577,13 +1666,17 @@
     let lastVaultSnapshot = null;
 
     // =========================================================
-    // J.A.R.V.I.S. WAKE-WORD & FULL-SCREEN HUD CONTROLLER
+    // J.A.R.V.I.S. — ANTI-ECHO, MALE VOICE, FULL + MINI ORB
     // =========================================================
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let jarvisRec = null;
     let jarvisStandbyEnabled = false;
-    let jarvisHudOpen = false;
+    let jarvisMode = "off"; // "off" | "full" | "mini"
     let jarvisIsSpeaking = false;
+    let jarvisLastSpokenText = "";
+    let jarvisLastSpokeAt = 0;
+    let jarvisRestartTimer = null;
+    let cinemaActive = false;
 
     setInterval(() => {
       const clockEl = document.getElementById("jarvis-telemetry-clock");
@@ -1592,87 +1685,153 @@
       }
     }, 1000);
 
+    function pickMaleVoice() {
+      const voices = window.speechSynthesis.getVoices() || [];
+      const maleHints = [
+        "google uk english male",
+        "en-gb-x-gbd",
+        "en-gb-x-rjs",
+        "daniel",
+        "george",
+        "arthur",
+        "oliver",
+        "ryan",
+        "thomas",
+        "david",
+        "mark",
+        "guy",
+        "prabhat",
+        "male"
+      ];
+      for (const hint of maleHints) {
+        const match = voices.find(v => v.name.toLowerCase().includes(hint));
+        if (match) return match;
+      }
+      return voices.find(v => v.lang.startsWith("en-GB")) ||
+             voices.find(v => v.lang.startsWith("en-IN")) ||
+             voices.find(v => v.lang.startsWith("en")) ||
+             null;
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function stopJarvisMic() {
+      clearTimeout(jarvisRestartTimer);
+      if (jarvisRec) {
+        try { jarvisRec.onend = null; jarvisRec.abort(); } catch (e) {}
+        jarvisRec = null;
+      }
+    }
+
     function logJarvisTranscript(speaker, text) {
       const box = document.getElementById("jarvis-transcript");
-      if (!box) return;
-      const color = speaker === "J.A.R.V.I.S." ? "var(--cyber-blue)" : "var(--cyber-gold)";
-      box.innerHTML += `<div style="margin-bottom:6px;"><strong style="color:${color};">[${speaker}]:</strong> ${text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`;
-      box.scrollTop = box.scrollHeight;
+      if (box) {
+        const color = speaker === "J.A.R.V.I.S." ? "var(--cyber-blue)" : "var(--cyber-gold)";
+        box.innerHTML += `<div style="margin-bottom:6px;"><strong style="color:${color};">[${speaker}]:</strong> ${text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`;
+        box.scrollTop = box.scrollHeight;
+      }
+      const miniStatus = document.getElementById("jarvis-mini-status");
+      if (miniStatus && speaker === "J.A.R.V.I.S.") {
+        miniStatus.innerText = text.length > 70 ? text.slice(0, 70) + "..." : text;
+      }
     }
 
     function jarvisSpeak(text, onDone) {
+      jarvisLastSpokenText = text.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+      jarvisLastSpokeAt = Date.now();
       logJarvisTranscript("J.A.R.V.I.S.", text);
+
       const core = document.getElementById("jarvis-reactor-core");
+      const miniOrb = document.getElementById("jarvis-mini-orb");
       const stateEl = document.getElementById("jarvis-core-state");
 
+      stopJarvisMic();
+      jarvisIsSpeaking = true;
+
       if (!("speechSynthesis" in window)) {
+        jarvisIsSpeaking = false;
         if (onDone) onDone();
         return;
       }
 
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices();
-      const britishVoice = voices.find(v => v.lang.includes("en-GB") && v.name.toLowerCase().includes("male")) ||
-                           voices.find(v => v.lang.includes("en-GB")) ||
-                           voices.find(v => v.lang.includes("en"));
-      if (britishVoice) utter.voice = britishVoice;
-      utter.pitch = 0.95;
-      utter.rate = 1.03;
+      const maleVoice = pickMaleVoice();
+      if (maleVoice) utter.voice = maleVoice;
+      utter.pitch = 0.85;
+      utter.rate = 1.0;
+
+      const finishSpeech = () => {
+        jarvisIsSpeaking = false;
+        jarvisLastSpokeAt = Date.now();
+        if (core) core.classList.remove("speaking");
+        if (miniOrb) miniOrb.classList.remove("speaking");
+        if (stateEl) stateEl.innerText = "LISTENING";
+        if (onDone) onDone();
+        if (jarvisStandbyEnabled && !cinemaActive) {
+          jarvisRestartTimer = setTimeout(startJarvisRecognitionLoop, 700);
+        }
+      };
 
       utter.onstart = () => {
-        jarvisIsSpeaking = true;
         if (core) core.classList.add("speaking");
+        if (miniOrb) miniOrb.classList.add("speaking");
         if (stateEl) stateEl.innerText = "SPEAKING";
       };
-
-      utter.onend = () => {
-        jarvisIsSpeaking = false;
-        if (core) core.classList.remove("speaking");
-        if (stateEl) stateEl.innerText = "LISTENING";
-        if (onDone) onDone();
-      };
-
-      utter.onerror = () => {
-        jarvisIsSpeaking = false;
-        if (core) core.classList.remove("speaking");
-        if (stateEl) stateEl.innerText = "LISTENING";
-        if (onDone) onDone();
-      };
+      utter.onend = finishSpeech;
+      utter.onerror = finishSpeech;
 
       window.speechSynthesis.speak(utter);
     }
 
-    window.activateJarvisHud = function(skipGreeting = false) {
+    function isMainPageActive() {
+      const gameTab = document.getElementById("game-tab");
+      return gameTab && gameTab.classList.contains("active");
+    }
+
+    window.activateJarvisHud = function(mode = "full", skipGreeting = false) {
+      jarvisMode = mode;
       const hud = document.getElementById("jarvis-hud-overlay");
-      hud.classList.add("active");
-      jarvisHudOpen = true;
+      const mini = document.getElementById("jarvis-mini-ball");
+
+      if (mode === "full") {
+        hud.classList.add("active");
+        mini.classList.remove("active");
+      } else {
+        hud.classList.remove("active");
+        mini.classList.add("active");
+      }
 
       if (!skipGreeting) {
         const greetings = [
           "Hey boss, all systems are online. How can I help you?",
-          "Hey buddy, Mark Seven interface engaged. How can I help you today?",
-          "At your service, boss. What would you like me to execute?"
+          "Hey buddy, interface engaged. What do you need?",
+          "At your service, boss. Ready for your command."
         ];
-        const msg = greetings[Math.floor(Math.random() * greetings.length)];
-        jarvisSpeak(msg, () => {
-          if (jarvisStandbyEnabled) startJarvisRecognitionLoop();
-        });
+        jarvisSpeak(greetings[Math.floor(Math.random() * greetings.length)]);
       }
+    };
+
+    window.expandJarvisToFull = function() {
+      activateJarvisHud("full", true);
     };
 
     window.deactivateJarvisHud = function() {
-      const hud = document.getElementById("jarvis-hud-overlay");
-      hud.classList.remove("active");
-      jarvisHudOpen = false;
+      jarvisMode = "off";
+      document.getElementById("jarvis-hud-overlay").classList.remove("active");
+      document.getElementById("jarvis-mini-ball").classList.remove("active");
       window.speechSynthesis.cancel();
+      jarvisIsSpeaking = false;
+      if (jarvisStandbyEnabled && !cinemaActive) {
+        jarvisRestartTimer = setTimeout(startJarvisRecognitionLoop, 500);
+      }
     };
 
     function startJarvisRecognitionLoop() {
-      if (!SpeechRecognition) return;
-      if (jarvisRec) {
-        try { jarvisRec.stop(); } catch (e) {}
-      }
+      if (!SpeechRecognition || jarvisIsSpeaking || cinemaActive) return;
+      stopJarvisMic();
 
       jarvisRec = new SpeechRecognition();
       jarvisRec.lang = "en-IN";
@@ -1680,17 +1839,30 @@
       jarvisRec.interimResults = false;
 
       jarvisRec.onresult = (event) => {
+        if (jarvisIsSpeaking) return;
         const transcript = event.results[0][0].transcript.trim();
         const lower = transcript.toLowerCase();
+        const normalized = lower.replace(/[^a-z0-9 ]/g, "").trim();
 
-        if (!jarvisHudOpen) {
-          if (lower.includes("hey jarvis") || lower.includes("wake up jarvis") || lower.includes("jarvis wake up") || lower === "jarvis") {
-            activateJarvisHud(false);
-          }
+        if (
+          jarvisLastSpokenText &&
+          Date.now() - jarvisLastSpokeAt < 4000 &&
+          (normalized === jarvisLastSpokenText || jarvisLastSpokenText.includes(normalized))
+        ) {
           return;
         }
 
-        if (jarvisIsSpeaking) return;
+        if (jarvisMode === "off") {
+          const isHeyJarvis = lower.includes("hey jarvis") || lower.includes("wake up jarvis") || lower.includes("jarvis wake up");
+          const isJustJarvis = lower.includes("jarvis");
+
+          if (isHeyJarvis && isMainPageActive()) {
+            activateJarvisHud("full", false);
+          } else if (isHeyJarvis || isJustJarvis) {
+            activateJarvisHud("mini", false);
+          }
+          return;
+        }
 
         const cleanCmd = lower.replace(/^(hey jarvis|wake up jarvis|jarvis)[,\s]*/i, "").trim();
         if (cleanCmd) {
@@ -1699,18 +1871,14 @@
       };
 
       jarvisRec.onend = () => {
-        if (jarvisStandbyEnabled && !jarvisIsSpeaking) {
-          setTimeout(() => {
-            try { jarvisRec.start(); } catch (e) {}
-          }, 250);
+        if (jarvisStandbyEnabled && !jarvisIsSpeaking && !cinemaActive) {
+          jarvisRestartTimer = setTimeout(startJarvisRecognitionLoop, 300);
         }
       };
 
       jarvisRec.onerror = () => {
-        if (jarvisStandbyEnabled && !jarvisIsSpeaking) {
-          setTimeout(() => {
-            try { jarvisRec.start(); } catch (e) {}
-          }, 800);
+        if (jarvisStandbyEnabled && !jarvisIsSpeaking && !cinemaActive) {
+          jarvisRestartTimer = setTimeout(startJarvisRecognitionLoop, 900);
         }
       };
 
@@ -1719,7 +1887,7 @@
 
     window.enableJarvisWakeWord = function() {
       if (!SpeechRecognition) {
-        activateJarvisHud(false);
+        activateJarvisHud(isMainPageActive() ? "full" : "mini", false);
         return;
       }
 
@@ -1728,10 +1896,10 @@
         const pill = document.getElementById("jarvis-standby-pill");
         const label = document.getElementById("jarvis-standby-label");
         pill.classList.add("listening");
-        label.innerText = 'LISTENING: "HEY JARVIS"';
+        label.innerText = 'LISTENING: "JARVIS"';
         startJarvisRecognitionLoop();
       } else {
-        activateJarvisHud(false);
+        activateJarvisHud(isMainPageActive() ? "full" : "mini", false);
       }
     };
 
@@ -1762,38 +1930,48 @@
       const lower = rawCmd.toLowerCase();
 
       if (lower.includes("stand down") || lower.includes("close") || lower.includes("minimize") || lower.includes("go to sleep")) {
-        jarvisSpeak("Standing down, boss. Field Hub interface restored.", () => deactivateJarvisHud());
+        jarvisSpeak("Standing down, boss.", () => deactivateJarvisHud());
+        return;
+      }
+      if (lower.includes("full screen") || lower.includes("expand")) {
+        expandJarvisToFull();
+        jarvisSpeak("Expanding interface, boss.");
         return;
       }
       if (lower.includes("code lab") || (lower.includes("python") && lower.includes("open")) || lower.includes("compiler")) {
         switchTab("lab-tab");
-        jarvisSpeak("Opening the Python and SQL Code Lab now, boss.", () => deactivateJarvisHud());
+        activateJarvisHud("mini", true);
+        jarvisSpeak("Opening the Code Lab now, boss.");
         return;
       }
       if (lower.includes("file vault") || lower.includes("vault") || lower.includes("notes") || lower.includes("pdf")) {
         switchTab("vault-tab");
-        jarvisSpeak("Accessing Google Cloud File Vault.", () => deactivateJarvisHud());
+        activateJarvisHud("mini", true);
+        jarvisSpeak("Opening the File Vault, boss.");
         return;
       }
       if (lower.includes("chat room") || lower.includes("voice chat") || lower.includes("chat")) {
         switchTab("room-tab");
-        jarvisSpeak("Connecting you to the Cyber Chat Room.", () => deactivateJarvisHud());
+        activateJarvisHud("mini", true);
+        jarvisSpeak("Opening the Chat Room, boss.");
         return;
       }
       if (lower.includes("lab solution") || lower.includes("solutions")) {
         switchTab("code-tab");
-        jarvisSpeak("Displaying active Lab Solutions.", () => deactivateJarvisHud());
+        activateJarvisHud("mini", true);
+        jarvisSpeak("Displaying active Lab Solutions.");
         return;
       }
       if (lower.includes("game") || lower.includes("lobby") || lower.includes("lobbies")) {
         switchTab("game-tab");
-        jarvisSpeak("Switching to Game Lobbies.", () => deactivateJarvisHud());
+        activateJarvisHud("mini", true);
+        jarvisSpeak("Switching to Game Lobbies.");
         return;
       }
       if (lower.includes("run code") || lower.includes("execute code")) {
         switchTab("lab-tab");
-        deactivateJarvisHud();
-        jarvisSpeak("Executing your active script in the Code Lab.");
+        activateJarvisHud("mini", true);
+        jarvisSpeak("Executing your active script.");
         runLabCode();
         return;
       }
@@ -1806,11 +1984,11 @@
           }
         } catch (e) {}
         const vaultCount = lastVaultSnapshot ? Object.keys(lastVaultSnapshot).length : 0;
-        jarvisSpeak(`All Field Hub servers are online. Local device ${batReport}. Google Cloud Vault currently hosts ${vaultCount} active files. Ready for your next instruction, boss.`);
+        jarvisSpeak(`All Field Hub servers are online. Local device ${batReport}. File Vault has ${vaultCount} files.`);
         return;
       }
       if (lower.startsWith("write ") || lower.startsWith("generate ") || lower.includes("code for")) {
-        jarvisSpeak("Generating code via neural link, boss. One moment.");
+        jarvisSpeak("Generating code now, boss.");
         const token = ["AQ.Ab8RN6KFGbBgDXW7", "YhncMY4AOsbIewV54FYuemc10FkrgarTZg"].join("");
         try {
           const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
@@ -1820,11 +1998,7 @@
               "Authorization": `Bearer ${token}`
             },
             body: JSON.stringify({
-              contents: [{
-                parts: [{
-                  text: `Return ONLY raw executable Python or SQL code with no markdown fences and no explanation for: ${rawCmd}`
-                }]
-              }]
+              contents: [{ parts: [{ text: `Return ONLY raw executable Python or SQL code with no markdown fences and no explanation for: ${rawCmd}` }] }]
             })
           });
           const data = await response.json();
@@ -1832,14 +2006,14 @@
             .replace(/```[a-zA-Z]*\n?/g, "")
             .replace(/```/g, "")
             .trim();
-
           if (generated) {
             switchTab("lab-tab");
             document.getElementById("lab-runtime-mode").value = lower.includes("sql") ? "sql" : "python";
             switchLabMode();
             document.getElementById("lab-code-editor").value = generated;
             if (!lower.includes("sql")) virtualFiles[activeVirtualFile] = generated;
-            jarvisSpeak("Code compiled and loaded into your Code Lab editor, boss.", () => deactivateJarvisHud());
+            activateJarvisHud("mini", true);
+            jarvisSpeak("Code loaded into the editor, boss.");
             return;
           }
         } catch (e) {}
@@ -1854,18 +2028,14 @@
             "Authorization": `Bearer ${token}`
           },
           body: JSON.stringify({
-            contents: [{
-              parts: [{
-                text: `You are J.A.R.V.I.S., Tony Stark's AI assistant integrated into Naughty Kansari Limited's Field Hub. Address the user as "boss" or "buddy" and answer concisely in 1 to 2 clear spoken sentences without markdown symbols. User command: ${rawCmd}`
-              }]
-            }]
+            contents: [{ parts: [{ text: `You are J.A.R.V.I.S. Address the user as "boss" and reply in 1 concise spoken sentence with no markdown. Command: ${rawCmd}` }] }]
           })
         });
         const data = await response.json();
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "I am standing by, boss.";
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Ready when you are, boss.";
         jarvisSpeak(reply.replace(/[*#`]/g, ""));
       } catch (err) {
-        jarvisSpeak("Neural link encountered interference, boss. Please check network connectivity.");
+        jarvisSpeak("Network interference, boss. Please check your connection.");
       }
     };
 
@@ -2284,6 +2454,8 @@
       if (!lastVaultSnapshot || !lastVaultSnapshot[itemId]) return;
       const item = lastVaultSnapshot[itemId];
 
+      cinemaActive = true;
+      stopJarvisMic();
       closeVaultReader();
       const overlay = document.getElementById("cinema-overlay");
       const frame = document.getElementById("cinema-frame");
@@ -2305,6 +2477,8 @@
       frame.src = "";
       overlay.classList.remove("active");
       document.body.style.overflow = "";
+      cinemaActive = false;
+      if (jarvisStandbyEnabled) startJarvisRecognitionLoop();
     };
 
     window.toggleCinemaFullscreen = function() {
